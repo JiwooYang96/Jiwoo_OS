@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jiwoo OS</title>
+<meta name="claude:search" content="A personal daily tracker: a month calendar showing shift cycle, deadlines and events, with a daily log below it for sleep, phone time, study, workouts, habits and wins, plus a seven-day status summary. Dark plum interface with rose accents, like a habit tracker or life dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--rose:#ff8fa3;--dusk:#8f7aa8;--line:#3a2a42;--card:#24172b;--well:#120a16;--mut:#bcaec8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 64px}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-size:22px;font-weight:600;margin:32px 0 12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+input,select,textarea{font-size:16px;background:var(--well);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+#top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+#top h1{font-size:clamp(34px,9vw,52px);font-weight:300}
+#next{text-align:right}
+#next b{font:300 48px/1 "Inter Tight",Inter,sans-serif;color:var(--rose);display:block}
+</style>
+<header id="top">
+  <div><p class="mut" style="margin:0 0 4px">Jiwoo OS</p><h1 id="hello">Today</h1></div>
+  <div id="next"></div>
+</header>
+
+<style>
+#cal{margin-top:22px}
+#mh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#mh h2{margin:0;font-weight:300;font-size:26px}
+.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:13px;color:var(--mut);text-align:center}
+.c{min-height:62px;padding:5px;border-radius:10px;background:var(--card);border:1px solid transparent;display:flex;flex-direction:column;gap:2px;text-align:left;align-items:stretch}
+.c.o{opacity:.35}
+.c.t{border-color:#fff}
+.c.s{background:#3a2447;border-color:var(--rose)}
+.c .n{font-size:14px}
+.c .ev{font-size:11px;color:var(--rose);line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.c .w{font-size:11px;color:var(--mut)}
+.c .w.big{color:var(--rose)}
+.c .sh{height:5px;border-radius:3px;margin-top:auto}
+#legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--mut)}
+#legend i{display:inline-block;width:16px;height:5px;border-radius:3px;margin-right:6px;vertical-align:middle}
+</style>
+<section id="cal">
+  <div id="mh"><button id="prev" aria-label="Previous month">‹</button><h2 id="mt"></h2><button id="nxt" aria-label="Next month">›</button></div>
+  <div class="g" id="wds"></div>
+  <div class="g" id="grid" style="margin-top:4px"></div>
+  <div id="legend"></div>
+</section>
+
+<style>
+#day{background:var(--card);border-radius:18px;padding:16px;margin-top:22px}
+#day h2{margin:0 0 12px}
+#day h3{font:600 18px/1.1 "Inter Tight",Inter,sans-serif;margin:22px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button[aria-pressed=true]{background:var(--rose);color:#1a0f1f;border-color:var(--rose);font-weight:600}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.row label,.lab{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+.wins{list-style:none;padding:0;margin:8px 0}
+.wins li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.wins li span{flex:1}
+.big{color:var(--rose);font-weight:600}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+.x{min-height:40px;padding:0 10px;background:none;border:none;color:var(--mut)}
+</style>
+<section id="day" inert></section>
+
+<style>
+#evl{list-style:none;padding:0;margin:0}
+#evl li{display:grid;grid-template-columns:70px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#evl .d{font:600 22px/1 "Inter Tight",Inter,sans-serif;color:var(--rose)}
+#evl .d small{display:block;font:400 12px/1.3 Inter,sans-serif;color:var(--mut)}
+#evl li.done{opacity:.45}
+#evl li.done .t{text-decoration:line-through}
+#evl .k{display:block;font-size:13px;color:var(--mut)}
+#evf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:14px}
+#evf #evt,#evf button{grid-column:1/-1}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:44px;display:flex;align-items:center}
+</style>
+<section id="ev">
+  <h2>Deadlines and events</h2>
+  <ul id="evl"></ul>
+  <details id="past"><summary>Past</summary><ul id="evp" style="list-style:none;padding:0;margin:0"></ul></details>
+  <form id="evf">
+    <input id="evt" placeholder="New deadline or event" aria-label="Event title">
+    <input id="evd" type="date" aria-label="Date">
+    <select id="evk" aria-label="Kind"><option value="deadline">Deadline</option><option value="event">Event</option><option value="milestone">Milestone</option></select>
+    <button>Add</button>
+  </form>
+</section>
+
+<style>
+#figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+#figs div{background:var(--card);border-radius:14px;padding:12px}
+#figs b{display:block;font:300 36px/1 "Inter Tight",Inter,sans-serif;color:var(--rose)}
+.sr{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:7px 0;font-size:14px}
+.sr span:last-child{text-align:right}
+.bar{height:10px;background:var(--well);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--dusk);border-radius:5px}
+.bar i.r{background:var(--rose)}
+#sync{margin-top:30px}
+</style>
+<section id="st">
+  <h2>Last 7 days</h2>
+  <div id="figs"></div>
+  <div id="sts"></div>
+</section>
+
+<p class="mut" id="sync">Loading…</p>
+
+</main>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const SH = [["day","Day","#f6c177"],["reinforce","Reinforce","#8f7aa8"],["night","Night","#6c7bd1"],["off","Recovery","#6e5a7c"],["base","Base","#e8dcf2"]];
+const SHC = Object.fromEntries(SH.map(s => [s[0], s]));
+const CYC = ["day","reinforce","night","off"];
+const TG = [["handed","Phones handed in"],["noreels","No reels or feed"],["clean","No porn"],["workout","Worked out"],["read","Read a book"]];
+const pad = n => String(n).padStart(2,"0");
+const key = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse = k => { const [a,b,c] = k.split("-").map(Number); return new Date(a,b-1,c); };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const diff = (a,b) => Math.round((parse(a)-parse(b))/864e5);
+const copy = o => JSON.parse(JSON.stringify(o));
+
+const today = key(new Date());
+let days = {}, events = {}, sel = today, view = parse(today);
+view.setDate(1);
+let db = null, ready = false;
+const LS = "jiwoo_os_v1", timers = {};
+
+function loadLocal(){ try { const j = JSON.parse(localStorage.getItem(LS) || "{}"); days = j.days || {}; events = j.events || {}; } catch(e){} }
+function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify({days, events})); } catch(e){} }
+function fail(){ $("sync").textContent = "Couldn't save just now. Check your connection and try again."; }
+
+function rec(k){ return days[k] ??= {date:k, wins:[]}; }
+function putDay(k){
+  const d = days[k]; d.date = k; d.updated = Date.now();
+  if (db) { clearTimeout(timers[k]); timers[k] = setTimeout(() => { delete timers[k]; db.doc("days/"+k).set(copy(days[k])).catch(fail); }, 600); }
+  else saveLocal();
+  renderCal(); renderStats();
+}
+function putEv(id){
+  if (db) { (events[id] ? db.doc("events/"+id).set(copy(events[id])) : db.doc("events/"+id).delete()).catch(fail); }
+  else saveLocal();
+  renderEv(); renderCal(); renderNext();
+}
+
+function shiftOf(k){
+  if (days[k]?.shift) return [days[k].shift, false];
+  const d = parse(k);
+  for (let i = 1; i <= 6; i++) {
+    d.setDate(d.getDate()-1);
+    const s = days[key(d)]?.shift;
+    if (s) { if (s === "base") return ["base", true]; const j = CYC.indexOf(s); return j < 0 ? [null,false] : [CYC[(j+i)%4], true]; }
+  }
+  return [null, false];
+}
+
+function renderHead(){
+  const h = new Date().getHours();
+  const g = h < 5 ? "Still up?" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  $("hello").textContent = g + ", Jiwoo";
+}
+function renderNext(){
+  const n = Object.values(events).filter(e => !e.done && e.date >= today).sort((a,b) => a.date < b.date ? -1 : 1)[0];
+  if (!n) { $("next").innerHTML = `<span class="mut">No deadlines yet</span>`; return; }
+  const d = diff(n.date, today);
+  $("next").innerHTML = `<b>${d === 0 ? "Today" : d + (d === 1 ? " day" : " days")}</b><span class="mut">${esc(n.title)}</span>`;
+}
+
+function renderCal(){
+  const y = view.getFullYear(), m = view.getMonth();
+  $("mt").textContent = view.toLocaleDateString("en-GB", {month:"long", year:"numeric"});
+  const off = (new Date(y,m,1).getDay()+6)%7, dim = new Date(y,m+1,0).getDate();
+  const cells = Math.ceil((off+dim)/7)*7, start = new Date(y,m,1-off);
+  const evBy = {};
+  for (const e of Object.values(events)) (evBy[e.date] ??= []).push(e);
+  let h = "";
+  for (let i = 0; i < cells; i++) {
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const k = key(d), [s,p] = shiftOf(k), r = days[k], ev = evBy[k] || [];
+    const w = r?.wins?.length || 0, big = r?.wins?.some(x => x.big);
+    h += `<button class="c${d.getMonth()!==m?" o":""}${k===today?" t":""}${k===sel?" s":""}" data-k="${k}" aria-label="${d.toDateString()}${s?", "+SHC[s][1]:""}${ev.length?", "+esc(ev.map(e=>e.title).join(", ")):""}">`
+      + `<span class="n">${d.getDate()}</span>`
+      + (ev.length ? `<span class="ev">${esc(ev[0].title)}</span>` : "")
+      + (w ? `<span class="w${big?" big":""}">★ ${w}</span>` : "")
+      + `<span class="sh" style="background:${s?SHC[s][2]:"transparent"};opacity:${p?.3:1}"></span></button>`;
+  }
+  $("grid").innerHTML = h;
+}
+
+function renderDay(){
+  const k = sel, r = days[k] || {}, [s] = shiftOf(k);
+  const dt = parse(k).toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long"});
+  $("day").innerHTML = `<h2>${k === today ? "Today, " : ""}${dt}</h2>
+  <span class="lab">Shift</span>
+  <div class="chips" id="shc">${SH.map(x => `<button type="button" data-s="${x[0]}" aria-pressed="${r.shift===x[0]}">${x[1]}</button>`).join("")}</div>
+  ${!r.shift && s ? `<p class="mut" style="margin:6px 0 0">Your cycle says ${SHC[s][1].toLowerCase()}. Tap to confirm.</p>` : ""}
+  <div class="row">
+    <div><label for="fs">Sleep (hours)</label><input id="fs" data-f="sleep" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="${r.sleep ?? ""}"></div>
+    <div><label for="fp">Phone (hours)</label><input id="fp" data-f="phone" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="${r.phone ?? ""}"></div>
+    <div><label for="fq">Study (minutes)</label><input id="fq" data-f="study" type="number" inputmode="numeric" min="0" step="15" value="${r.study ?? ""}"></div>
+  </div>
+  <span class="lab">Done today</span>
+  <div class="chips">${TG.map(t => `<button type="button" data-t="${t[0]}" aria-pressed="${!!r[t[0]]}">${t[1]}</button>`).join("")}</div>
+  <span class="lab" style="margin-top:16px">Mood</span>
+  <div class="chips">${[1,2,3,4,5].map(n => `<button type="button" data-m="${n}" aria-pressed="${r.mood===n}" aria-label="Mood ${n} of 5">${n}</button>`).join("")}</div>
+  <h3>Wins</h3>
+  <p class="mut" style="margin:0">Small ones count: slept before 1am, read 20 pages, handed the phone in.</p>
+  <ul class="wins">${(r.wins||[]).map((w,i) => `<li><span class="${w.big?"big":""}">${w.big?"★ ":""}${esc(w.text)}</span><button type="button" class="x" data-i="${i}" aria-label="Remove win">×</button></li>`).join("")}</ul>
+  <form class="add" id="wf"><input id="wt" placeholder="Add a win" aria-label="Win"><select id="wb" aria-label="Size"><option value="">Small</option><option value="1">Big</option></select><button>Add</button></form>
+  <label class="lab" for="fn" style="margin-top:16px">One honest line about today</label>
+  <textarea id="fn" data-f="note" rows="2">${esc(r.note || "")}</textarea>`;
+}
+
+function evRow(e, past){
+  const d = diff(e.date, today);
+  const big = past ? parse(e.date).toLocaleDateString("en-GB",{day:"numeric",month:"short"}) : d === 0 ? "Today" : d;
+  const small = past ? "" : d === 0 ? "" : `<small>${d===1?"day":"days"}</small>`;
+  const when = parse(e.date).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  return `<li class="${e.done?"done":""}"><span class="d">${big}${small}</span><span><span class="t">${esc(e.title)}</span><span class="k">${esc(e.kind||"event")} · ${when}</span></span>`
+    + `<button type="button" class="x" data-done="${esc(e.id)}" aria-label="${e.done?"Mark not done":"Mark done"}">${e.done?"↺":"✓"}</button>`
+    + `<button type="button" class="x" data-del="${esc(e.id)}" aria-label="Delete">×</button></li>`;
+}
+function renderEv(){
+  const all = Object.entries(events).map(([id,e]) => ({...e, id})).sort((a,b) => a.date < b.date ? -1 : 1);
+  const up = all.filter(e => e.date >= today), past = all.filter(e => e.date < today).reverse();
+  $("evl").innerHTML = up.length ? up.map(e => evRow(e,false)).join("") : `<li><span></span><span class="mut">Nothing coming up. Add your deadlines below.</span></li>`;
+  $("evp").innerHTML = past.map(e => evRow(e,true)).join("");
+  $("past").hidden = !past.length;
+}
+
+function renderStats(){
+  const ks = [];
+  for (let i = 6; i >= 0; i--) { const d = parse(today); d.setDate(d.getDate()-i); ks.push(key(d)); }
+  const rs = ks.map(k => days[k]).filter(Boolean);
+  const avg = f => { const v = rs.map(r => r[f]).filter(x => typeof x === "number"); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+  const cnt = f => rs.filter(r => r[f]).length;
+  const wins = rs.reduce((a,r) => a + (r.wins?.length || 0), 0);
+  const bigs = rs.reduce((a,r) => a + (r.wins?.filter(w=>w.big).length || 0), 0);
+  let streak = 0;
+  for (const d = parse(today); days[key(d)]; d.setDate(d.getDate()-1)) streak++;
+  const sl = avg("sleep"), ph = avg("phone"), st = rs.reduce((a,r) => a + (r.study || 0), 0);
+  $("figs").innerHTML = `<div><b>${wins}</b><span class="mut">wins${bigs?`, ${bigs} big`:""}</span></div><div><b>${streak}</b><span class="mut">days logged in a row</span></div><div><b>${(st/60).toFixed(1)}</b><span class="mut">hours studied</span></div>`;
+  const row = (l, v, pct, warn) => `<div class="sr"><span>${l}</span><span class="bar"><i class="${warn?"r":""}" style="width:${Math.max(0,Math.min(100,pct))}%"></i></span><span>${v}</span></div>`;
+  $("sts").innerHTML =
+      row("Sleep, average", sl==null?"–":sl.toFixed(1)+"h", (sl||0)/9*100, sl!=null && sl<6)
+    + row("Phone, average", ph==null?"–":ph.toFixed(1)+"h", (ph||0)/12*100, ph!=null && ph>3)
+    + TG.map(([f,l]) => row(l, cnt(f)+"/7", cnt(f)/7*100, false)).join("");
+}
+
+function renderAll(){ renderHead(); renderNext(); renderCal(); renderDay(); renderEv(); renderStats(); }
+
+// calendar
+$("wds").innerHTML = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => `<span class="wd">${d}</span>`).join("");
+$("legend").innerHTML = SH.map(s => `<span><i style="background:${s[2]}"></i>${s[1]}</span>`).join("") + `<span>Faded: predicted from your cycle</span>`;
+$("prev").onclick = () => { view.setMonth(view.getMonth()-1); renderCal(); };
+$("nxt").onclick = () => { view.setMonth(view.getMonth()+1); renderCal(); };
+$("grid").onclick = e => {
+  const b = e.target.closest("[data-k]"); if (!b) return;
+  sel = b.dataset.k; const d = parse(sel);
+  if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) { view = d; view.setDate(1); }
+  renderCal(); renderDay(); $("day").scrollIntoView({behavior:"smooth", block:"start"});
+};
+
+// day panel
+const dayEl = $("day");
+dayEl.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.form) return;
+  const r = rec(sel);
+  if (b.dataset.s) r.shift = r.shift === b.dataset.s ? null : b.dataset.s;
+  else if (b.dataset.t) r[b.dataset.t] = !r[b.dataset.t];
+  else if (b.dataset.m) r.mood = r.mood === +b.dataset.m ? null : +b.dataset.m;
+  else if (b.dataset.i != null) r.wins.splice(+b.dataset.i, 1);
+  else return;
+  putDay(sel); renderDay();
+});
+dayEl.addEventListener("input", e => {
+  const f = e.target.dataset.f; if (!f) return;
+  const r = rec(sel), v = e.target.value;
+  if (f === "note") r.note = v;
+  else if (v === "") delete r[f];
+  else { const n = Number(v); if (!isNaN(n)) r[f] = n; }
+  putDay(sel);
+});
+dayEl.addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("wt").value.trim(); if (!t) return;
+  const r = rec(sel); (r.wins ??= []).push({text:t, big:$("wb").value === "1"});
+  putDay(sel); renderDay(); $("wt").focus();
+});
+
+// events
+$("evd").value = today;
+$("evf").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("evt").value.trim(), d = $("evd").value; if (!t || !d) return;
+  const id = "e" + Date.now().toString(36);
+  events[id] = {id, title:t, date:d, kind:$("evk").value, done:false};
+  $("evt").value = ""; putEv(id);
+});
+let armed = null;
+$("ev").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.done) { const x = events[b.dataset.done]; if (x) { x.done = !x.done; putEv(x.id); } }
+  else if (b.dataset.del) {
+    if (armed === b.dataset.del) { delete events[armed]; const id = armed; armed = null; putEv(id); }
+    else { armed = b.dataset.del; b.textContent = "Delete?"; setTimeout(() => { if (armed === b.dataset.del) { armed = null; renderEv(); } }, 3000); }
+  }
+});
+
+// state across reloads
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({sel}));
+
+function local(){
+  loadLocal(); ready = true; dayEl.inert = false;
+  $("sync").textContent = "Saved in this browser only.";
+  renderAll();
+}
+
+renderAll();
+(async () => {
+  if (!window.claude?.use) return local();
+  let got = 0;
+  const t = setTimeout(() => { if (got < 2) $("sync").textContent = "Still loading your data…"; }, 10000);
+  try { db = await window.claude.use("db"); } catch(e) { db = null; }
+  if (!db) { clearTimeout(t); return local(); }
+  const done = () => { if (++got === 2) { clearTimeout(t); ready = true; dayEl.inert = false; $("sync").textContent = "Synced to your Claude account, on every device."; renderDay(); } };
+  let fd = false, fe = false;
+  db.collection("days").onSnapshot(s => {
+    const n = {};
+    s.docs.forEach(d => { const v = copy(d.data()); n[v.date || d.id] = v; });
+    for (const k in timers) if (days[k]) n[k] = days[k];
+    days = n; renderCal(); renderStats();
+    if (!dayEl.contains(document.activeElement) || document.activeElement.tagName === "BUTTON") renderDay();
+    if (!fd) { fd = true; done(); }
+  }, fail);
+  db.collection("events").onSnapshot(s => {
+    const n = {};
+    s.docs.forEach(d => { const v = copy(d.data()); n[v.id || d.id] = {...v, id: v.id || d.id}; });
+    events = n; renderEv(); renderCal(); renderNext();
+    if (!fe) { fe = true; done(); }
+  }, fail);
+})();
+}
+</script>
+</body>
+</html>
