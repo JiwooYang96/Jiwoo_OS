@@ -1,0 +1,37 @@
+name: Build Jiwoo Guard
+on:
+  push:
+    branches: [main]
+    paths: ['guard/**', '.github/workflows/guard.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      # Keep the same signing key between builds so updates install over the old app.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: guard-debug-keystore-v1
+      - name: Build
+        working-directory: guard
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle assembleDebug --no-daemon
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp guard/app/build/outputs/apk/debug/app-debug.apk JiwooGuard.apk
+          gh release delete guard-latest --yes --cleanup-tag || true
+          gh release create guard-latest JiwooGuard.apk --title "Jiwoo Guard (latest)" --notes "Build ${{ github.run_number }}. Open this page on your phone, download JiwooGuard.apk and install it."
