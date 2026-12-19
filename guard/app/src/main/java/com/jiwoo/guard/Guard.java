@@ -43,7 +43,9 @@ final class Guard {
     static String newChallenge(Context c, int minutes) {
         SecureRandom r = new SecureRandom();
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 6; i++) sb.append(ALPHA.charAt(r.nextInt(ALPHA.length())));
+        for (int i = 0; i < 5; i++) sb.append(ALPHA.charAt(r.nextInt(ALPHA.length())));
+        // Last letter says how long: A 15 min, B 30, C 60, D off for 24h. The page reads it.
+        sb.append(minutes == 15 ? 'A' : minutes == 30 ? 'B' : minutes == 60 ? 'C' : 'D');
         String ch = sb.toString();
         p(c).edit().putString("ch", ch).putInt("chMin", minutes)
                 .putLong("chExp", System.currentTimeMillis() + 20 * 60_000L).apply();
